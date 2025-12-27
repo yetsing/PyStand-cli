@@ -3,11 +3,20 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from distutils.sysconfig import get_python_lib
 from pathlib import Path
 
 import click
 import httpx
+
+
+def _get_python_lib():
+    try:
+        from distutils.sysconfig import get_python_lib
+        return get_python_lib()
+    except ImportError:
+        # Python3.12+ removed distutils
+        import sysconfig
+        return sysconfig.get_path('purelib')
 
 
 def get_python_version():
@@ -116,7 +125,7 @@ def package_project(
     click.echo(f"Python unzipped to '{os.path.join(output_dir, 'runtime')}'.")
 
     # Copy the Python Site Packages to the output directory
-    site_packages = get_python_lib()
+    site_packages = _get_python_lib()
     # shutil.copytree(site_packages, os.path.join(output_dir, "site-packages"))
     with click.progressbar(
         os.listdir(site_packages), label="Copying Python Site Packages"
